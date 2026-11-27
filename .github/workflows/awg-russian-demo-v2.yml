@@ -1,0 +1,124 @@
+name: AWG Russian premium v2 — gated preflight and render
+on:
+  push:
+    branches: ['demo/awg-ru-20261127']
+    paths:
+      - '.github/workflows/awg-russian-demo-v2.yml'
+      - 'scripts/awg-ru-v2-capture.mjs'
+      - 'scripts/awg-ru-v2-render.py'
+      - 'examples/awg-ru-v2-narration.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: awg-russian-demo-v2
+  cancel-in-progress: true
+jobs:
+  validate-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      AWG_DIR: artifacts/awg-v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install browser and validation tools
+        run: |
+          node --check scripts/awg-ru-v2-capture.mjs
+          python -m py_compile scripts/awg-ru-v2-render.py
+          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install --quiet pillow
+      - name: Mandatory complete dry run — no recording
+        run: |
+          node scripts/awg-ru-v2-capture.mjs preflight
+          python -c "import json; assert json.load(open('artifacts/awg-v2/preflight-report.json'))['passed']"
+      - name: Upload preflight verification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awg-v2-preflight
+          path: |
+            artifacts/awg-v2/preflight-*.png
+            artifacts/awg-v2/preflight-report.json
+            artifacts/awg-v2/plan.json
+          if-no-files-found: ignore
+      - name: Retrieve approved Russian voice reference
+        uses: actions/download-artifact@v4
+        with:
+          name: max-tour-premium-russian-v9-final
+          path: artifacts/max-tour-reference
+          github-token: ${{ github.token }}
+          run-id: 37353860935
+      - name: Prepare premium voice engine
+        run: |
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet "git+https://github.com/resemble-ai/chatterbox.git@master" ruaccent
+          ref=$(find artifacts/max-tour-reference -name voiceover_ru.wav -print -quit)
+          test -s "$ref"
+          ffmpeg -y -i "$ref" -t 8.8 -af "highpass=f=70,lowpass=f=11500,loudnorm=I=-17:TP=-2:LRA=8" -ar 24000 -ac 1 artifacts/niki-reference.wav
+      - name: Preserve manually approved stress and brand language
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('scripts/hf_tts_batch.py')
+          s=p.read_text()
+          old='prepared = prepare_segment_text(segment_text, segment_language, registry)'
+          assert s.count(old)==1
+          s=s.replace(old,'prepared = segment_text.strip() if segment_language == "ru" else prepare_segment_text(segment_text, segment_language, registry)')
+          p.write_text(s)
+          rows=json.load(open('examples/awg-ru-v2-narration.json'))
+          d=Path('artifacts/awg-v2/voices');d.mkdir(parents=True,exist_ok=True)
+          for i,r in enumerate(rows):
+              assert '́' in r['voice'], r['id']
+              (d/f'text-{i}.txt').write_text(r['voice'],encoding='utf-8')
+          print('Manual stress retained, brand VIIVERSION routed to en-US')
+          PY
+      - name: Synthesize premium Russian voice
+        run: |
+          python scripts/hf_tts_batch.py --voices-dir "$AWG_DIR/voices" --reference-audio artifacts/niki-reference.wav --base-language ru
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          d=Path('artifacts/awg-v2/voices')
+          for i,row in enumerate(json.load(open('examples/awg-ru-v2-narration.json'))):
+              subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(d/f'raw-{i}.wav'),'-af','highpass=f=70,lowpass=f=11500,acompressor=threshold=-18dB:ratio=1.55:attack=18:release=220,loudnorm=I=-16:TP=-1.5:LRA=8','-c:a','libmp3lame','-b:a','224k',str(d/(row['id']+'.mp3'))],check=True)
+          PY
+      - name: Record only after passing a second complete warm-up run
+        run: node scripts/awg-ru-v2-capture.mjs record
+      - name: Compose full-screen MP4 and verify every scene against browser screenshots
+        run: python scripts/awg-ru-v2-render.py
+      - name: Publish verified final MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: awg-russian-premium-v2-final
+          path: |
+            artifacts/awg-v2/AutoWorld_Georgia_Premium_RU_v2.mp4
+            artifacts/awg-v2/final-contact-sheet.jpg
+            artifacts/awg-v2/final-report.json
+            artifacts/awg-v2/preflight-report.json
+            artifacts/awg-v2/record-report.json
+            artifacts/awg-v2/captions.ass
+          if-no-files-found: error
+      - name: Upload diagnostics even on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awg-v2-diagnostics
+          path: |
+            artifacts/awg-v2/*-report.json
+            artifacts/awg-v2/*-failure.png
+            artifacts/awg-v2/preflight-*.png
+            artifacts/awg-v2/record-*.png
+            artifacts/awg-v2/plan.json
+          if-no-files-found: ignore
