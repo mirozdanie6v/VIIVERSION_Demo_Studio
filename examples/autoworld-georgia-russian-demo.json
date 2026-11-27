@@ -1,0 +1,357 @@
+{
+  "name": "AutoWorld Georgia — Russian Premium Customer Journey",
+  "baseUrl": "https://awgcars.ru",
+  "viewport": {
+    "width": 430,
+    "height": 932
+  },
+  "defaultPauseMs": 650,
+  "presentation": {
+    "smartZoom": {
+      "enabled": true,
+      "scale": 1.1,
+      "mobileScale": 1.06,
+      "transitionMs": 520,
+      "settleMs": 200
+    },
+    "cursor": {
+      "size": 15,
+      "fill": "rgba(255,255,255,0.92)",
+      "border": "rgba(20,25,32,0.25)",
+      "borderWidth": 1
+    },
+    "focusRing": {
+      "enabled": false
+    },
+    "clickRipple": {
+      "enabled": true,
+      "color": "rgba(255,255,255,0.65)",
+      "size": 46,
+      "durationMs": 400
+    }
+  },
+  "voice": {
+    "locale": "ru-RU",
+    "provider": "auto",
+    "persona": "viiversion-presenter",
+    "instructions": "Premium warm confident natural Russian female presenter, calm automotive commercial, clear diction, natural pauses; no robot cadence.",
+    "pronunciation": {
+      "AUTO МИР": "Автомир",
+      "VIIVERSION": "vee version",
+      "Telegram": "Телеграм",
+      "VIN": "вин"
+    }
+  },
+  "steps": [
+    {
+      "action": "goto",
+      "url": "/",
+      "label": "Открываем приложение"
+    },
+    {
+      "action": "waitFor",
+      "target": {
+        "by": "css",
+        "value": ".auto-hero"
+      },
+      "state": "visible",
+      "timeoutMs": 30000
+    },
+    {
+      "action": "wait",
+      "ms": 8500,
+      "narration": "Автомир Грузия. Автомобили из США и Грузии с доставкой в Россию. Весь путь покупателя начинается в одном мобильном приложении."
+    },
+    {
+      "action": "scroll",
+      "y": 590,
+      "label": "Два способа покупки"
+    },
+    {
+      "action": "wait",
+      "ms": 9800,
+      "narration": "Клиент выбирает, что ему подходит: покупка на аукционе в США или автомобиль, который уже находится в Грузии. У каждого маршрута свои условия и логистика."
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "css",
+        "value": ".auto-purchase-choice[data-purchase-origin='Грузия']"
+      },
+      "label": "Открываем каталог Грузии",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "waitFor",
+      "target": {
+        "by": "css",
+        "value": "#autoSearch"
+      },
+      "state": "visible",
+      "timeoutMs": 20000
+    },
+    {
+      "action": "wait",
+      "ms": 7500,
+      "narration": "Каталог позволяет быстро сравнить предложения: фотографии, ориентировочная стоимость, год выпуска, двигатель и пробег."
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#originFilter"
+      },
+      "key": "Home",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#originFilter"
+      },
+      "key": "Enter",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "scroll",
+      "y": 520,
+      "label": "Листаем автомобили"
+    },
+    {
+      "action": "wait",
+      "ms": 6000,
+      "narration": "Не нужно искать нужный автомобиль среди старых публикаций. Предложения собраны в удобной витрине."
+    },
+    {
+      "action": "scroll",
+      "y": -1100,
+      "label": "Возвращаемся к фильтрам"
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#brandFilter"
+      },
+      "key": "Home",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#brandFilter"
+      },
+      "key": "ArrowDown",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#brandFilter"
+      },
+      "key": "Enter",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "wait",
+      "ms": 7000,
+      "narration": "Можно отфильтровать каталог по марке, способу покупки и бюджету или воспользоваться поиском по модели."
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#brandFilter"
+      },
+      "key": "Home",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#brandFilter"
+      },
+      "key": "Enter",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#budgetFilter"
+      },
+      "key": "Home",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#budgetFilter"
+      },
+      "key": "ArrowDown",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#budgetFilter"
+      },
+      "key": "Enter",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "wait",
+      "ms": 5000,
+      "narration": "Выбираем подходящий диапазон стоимости и смотрим результат."
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#budgetFilter"
+      },
+      "key": "Home",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "press",
+      "target": {
+        "by": "css",
+        "value": "#budgetFilter"
+      },
+      "key": "Enter",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "waitFor",
+      "target": {
+        "by": "css",
+        "value": ".auto-grid .auto-car:first-of-type [data-detail]"
+      },
+      "state": "visible",
+      "timeoutMs": 30000
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "css",
+        "value": ".auto-grid .auto-car:first-of-type [data-detail]"
+      },
+      "label": "Открываем карточку автомобиля",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "waitFor",
+      "target": {
+        "by": "css",
+        "value": "[data-car-detail-bg]"
+      },
+      "state": "visible",
+      "timeoutMs": 10000
+    },
+    {
+      "action": "wait",
+      "ms": 8500,
+      "narration": "В карточке автомобиля — фотографии и подробные характеристики. Окончательные данные о состоянии и комплектации проверяются до покупки."
+    },
+    {
+      "action": "scroll",
+      "y": 510,
+      "label": "Характеристики и комплектация"
+    },
+    {
+      "action": "wait",
+      "ms": 6000,
+      "narration": "Если автомобиль заинтересовал, можно заказать подбор похожего прямо из карточки. Основные параметры будут перенесены в заявку."
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "css",
+        "value": "[data-car-detail-request]"
+      },
+      "label": "Найти похожий",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "waitFor",
+      "target": {
+        "by": "css",
+        "value": "#requestForm"
+      },
+      "state": "visible",
+      "timeoutMs": 15000
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "css",
+        "value": "#requestForm [name='name']"
+      },
+      "value": "Александр",
+      "pauseAfterMs": 500
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "css",
+        "value": "#requestForm [name='contact']"
+      },
+      "value": "Демо-контакт",
+      "pauseAfterMs": 500
+    },
+    {
+      "action": "wait",
+      "ms": 7000,
+      "narration": "Заполняем имя и контакт, уточняем бюджет, год выпуска и пожелания к автомобилю."
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "css",
+        "value": "#requestForm [name='note']"
+      },
+      "value": "Нужна хорошая комплектация, доставка в Россию.",
+      "pauseAfterMs": 500
+    },
+    {
+      "action": "wait",
+      "ms": 6000,
+      "narration": "Менеджер получит не просто сообщение, а структурированный запрос, связанный с выбранным автомобилем."
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "css",
+        "value": "#requestForm button[type='submit']"
+      },
+      "label": "Демонстрация отправки без записи в CRM",
+      "pauseAfterMs": 650
+    },
+    {
+      "action": "waitFor",
+      "target": {
+        "by": "css",
+        "value": "#awg-demo-telegram"
+      },
+      "state": "visible",
+      "timeoutMs": 10000
+    },
+    {
+      "action": "wait",
+      "ms": 14000,
+      "narration": "После отправки покупатель получает подтверждение в Телеграме. Здесь же приходят сообщения о готовности расчёта, а после оформления заказа — об оплатах и этапах доставки."
+    },
+    {
+      "action": "wait",
+      "ms": 7500,
+      "narration": "От первого просмотра до дальнейшего сопровождения. Хотите такой же инструмент для своего автобизнеса? Обратитесь в VIIVERSION."
+    }
+  ]
+}
