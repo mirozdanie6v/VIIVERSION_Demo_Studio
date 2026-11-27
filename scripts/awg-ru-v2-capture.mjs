@@ -33,7 +33,7 @@ async function contextSetup(record=false){
     let last;
     for(let i=0;i<3;i++){
       try{
-        const res=await route.fetch({timeout:18000,maxRedirects:5});
+        const res=await route.fetch({timeout:20000,maxRedirects:5});
         const type=res.headers()['content-type']||'';
         if(!res.ok()||!/^image\//i.test(type))throw Error('HTTP '+res.status()+' '+type);
         const body=await res.body();
@@ -144,17 +144,17 @@ async function findPlan(){
   const byId=new Map(records.map(r=>[String(r.id),r]));
   const options=async id=>page.locator(id+' option').evaluateAll(es=>es.map(e=>e.value));
   const [origins,brands,budgets]=await Promise.all([options('#originFilter'),options('#brandFilter'),options('#budgetFilter')]);
-  const candidates=ids.map(id=>byId.get(id)).filter(Boolean).filter(c=>Number(c.price)>0&&brands.includes(c.brand)&&origins.includes(c.origin)&&c.image)
-    .map(c=>({id:String(c.id),origin:c.origin,brand:c.brand,budget:Number(c.price)<=35000?'35':Number(c.price)<=45000?'45':'46',model:[c.brand,c.model].join(' '),price:Number(c.price),gallery:1+(c.interiorPhotos?.length||0)+(c.otherPhotos?.length||0)}))
-    .filter(c=>budgets.includes(c.budget)).sort((a,b)=>b.gallery-a.gallery);
+  const candidates=ids.map(id=>byId.get(id)).filter(Boolean).filter(c=>brands.includes(c.brand)&&origins.includes(String(c.origin||'').trim()||((c.auctionDate||c.lot||c.auction)?'США':'Уточняется'))&&c.image)
+    .map(c=>({id:String(c.id),origin:String(c.origin||'').trim()||((c.auctionDate||c.lot||c.auction)?'США':'Уточняется'),brand:c.brand,budget:Number(c.price)>0?(Number(c.price)<=35000?'35':Number(c.price)<=45000?'45':'46'):'all',model:[c.brand,c.model].join(' '),search:String(c.model||'').trim(),price:Number(c.price)||Number(c.estimatedBidUsd)||0,gallery:1+(c.interiorPhotos?.length||0)+(c.otherPhotos?.length||0)}))
+    .filter(c=>budgets.includes(c.budget)&&c.search).sort((a,b)=>b.gallery-a.gallery);
   assert(candidates.length,'No car supports combined filters');
   // Try a bounded set of real catalog candidates; never manufacture a result.
   for(const candidate of candidates.slice(0,15)){
     try{
-      await filter('#originFilter','all');await filter('#brandFilter','all');await filter('#budgetFilter','all');
+      await page.locator('#autoSearch').fill('');await filter('#originFilter','all');await filter('#brandFilter','all');await filter('#budgetFilter','all');
       await filter('#originFilter',candidate.origin);await assertRows('probe origin',candidate.id);
       await filter('#brandFilter',candidate.brand);await assertRows('probe brand',candidate.id);
-      await filter('#budgetFilter',candidate.budget);await assertRows('probe budget',candidate.id);
+      await page.locator('#autoSearch').fill(candidate.search);await assertRows('probe model search',candidate.id);
       await scrollTo(cardSelector(candidate.id));await visibleImages('probe-card',selector,1);
       await page.locator(cardSelector(candidate.id)).click();await page.locator('[data-car-detail-bg]').waitFor({timeout:15000});
       await preloadGallery();
@@ -221,7 +221,7 @@ async function runJourney(){
   if(count>1){await page.locator(selector).nth(1).evaluate(el=>el.scrollIntoView({behavior:'smooth',block:'center'}));await sleep(650);await visibleImages('catalog-second',selector,1);}
   await scene('origin',async()=>{await scrollDoc(0);await filter('#originFilter',plan.origin);},async()=>{await assertRows('origin',plan.id);await visibleImages('origin',selector);});
   await scene('brand',()=>filter('#brandFilter',plan.brand),async()=>{await assertRows('brand',plan.id);await visibleImages('brand',selector);});
-  await scene('budget',async()=>{await filter('#budgetFilter',plan.budget);await scrollDoc(0);},async()=>{await assertRows('combined budget',plan.id);await visibleImages('budget',selector);});
+  await scene('budget',async()=>{await page.locator('#autoSearch').fill(plan.search);await scrollDoc(0);},async()=>{await assertRows('combined model search',plan.id);await visibleImages('budget',selector);});
   await scene('detail',async()=>{await scrollTo(cardSelector(plan.id));await visibleImages('selected',selector,1);await page.locator(cardSelector(plan.id)).click();await page.locator('[data-car-detail-bg]').waitFor({timeout:15000});await preloadGallery();},async()=>{assert((await page.locator('#car-detail-title').innerText()).includes(plan.brand));await visibleImages('detail','[data-car-detail-bg]',1);});
   await scene('specs',async()=>{await page.locator('[data-car-slide-next]').click();await sleep(600);await visibleImages('gallery-next','[data-car-detail-bg]',1);await scrollTo('.auto-car-detail-primary');},async()=>{await page.locator('.auto-car-detail-primary').waitFor();await visibleImages('specs','[data-car-detail-bg]');});
   await scene('request',async()=>{await page.locator('[data-car-detail-request]').click();await page.locator('#requestForm').waitFor({timeout:15000});},async()=>{
@@ -233,9 +233,9 @@ async function runJourney(){
   });
   await scene('form',async()=>{
     const f=page.locator('#requestForm');
-    await f.locator('[name=name]').fill('Александр');
+    await f.locator('[name=name]').fill('Александр (тест)');
     await f.locator('[name=contact]').fill('Демо-контакт');
-    if(!(Number(await f.locator('[name=budget]').inputValue())>0)||!(await f.locator('[name=budget]').evaluate(el=>el.checkValidity())))await f.locator('[name=budget]').fill(String(Math.ceil(plan.price/200)*200));
+    if(!(Number(await f.locator('[name=budget]').inputValue())>0)||!(await f.locator('[name=budget]').evaluate(el=>el.checkValidity())))await f.locator('[name=budget]').fill(String(Math.max(200,Math.ceil((plan.price||30000)/200)*200)));
     await f.locator('[name=note]').fill('Хорошая комплектация. Доставка в Москву.');
     await f.locator('[name=transportMode]').selectOption('Доставка под ключ');
     await f.locator('[name=deliveryCity]').fill('Москва');
