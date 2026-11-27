@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 
 const BASE='https://awgcars.ru/';
 const dir=path.resolve(process.env.AWG_DIR||'artifacts/awg-v2');
-const mode=process.argv[2]||'preflight';
+let mode=process.argv[2]||'preflight';
 const narr=JSON.parse(await fs.readFile('examples/awg-ru-v2-narration.json','utf8'));
 const SIZE={width:540,height:960};
 const imgCache=new Map();
@@ -38,7 +38,7 @@ async function contextSetup(record=false){
         if(!res.ok()||!/^image\//i.test(type))throw Error('HTTP '+res.status()+' '+type);
         const body=await res.body();
         if(body.length<100)throw Error('empty image');
-        const result={status:200,headers:res.headers(),body};
+        const headers={...res.headers()};delete headers['content-encoding'];delete headers['content-length'];const result={status:200,headers,body};
         imgCache.set(url,result);
         return await route.fulfill(result);
       }catch(e){last=e;await sleep(300*(i+1))}
@@ -104,6 +104,7 @@ async function visibleImages(name,scope='body',minimum=0){
 async function preloadGallery(){
   const imgs=page.locator('[data-car-slider] img');
   const count=await imgs.count();
+  await imgs.evaluateAll(items=>items.forEach(i=>i.loading='eager'));
   assert(count>=2,'Selected vehicle lacks a photo gallery');
   await page.waitForFunction(()=>[...document.querySelectorAll('[data-car-slider] img')].every(x=>x.complete&&x.naturalWidth>=100&&x.naturalHeight>=65),{},{timeout:45000});
   const decoded=await page.locator('[data-car-slider] img').evaluateAll(async imgs=>Promise.all(imgs.map(async i=>{try{await i.decode();return true}catch{return false}})));
@@ -205,7 +206,7 @@ async function runJourney(){
   await page.waitForFunction(()=>window.__AUTO_SALE_SERVER__?.online===true&&window.__AUTO_SALE_SERVER__?.initialized===true&&JSON.parse(localStorage.getItem('auto-sale-catalog-v1')||'[]').length>0,{},{timeout:65000});
   await page.evaluate(()=>document.fonts.ready);
   check('live-catalog-sync');
-  if(mode==='record'){
+  if(mode==='record'||mode==='warmup'){
     // All assets and the exact candidate were exercised during preflight.
     plan=JSON.parse(await fs.readFile(path.join(dir,'plan.json'),'utf8'));
   }else{
@@ -213,7 +214,7 @@ async function runJourney(){
     await page.locator('.auto-bottom [data-go="home"]').click();await page.locator('.auto-hero').waitFor();await scrollDoc(0);
   }
   await scene('intro',()=>brandScreen('intro'),()=>page.locator('#awg-brand-screen').waitFor());
-  await scene('home',async()=>{await removeBrand();await scrollTo('.auto-purchase-ways');},async()=>{await page.locator('.auto-purchase-choice[data-purchase-origin="США"]').waitFor();await page.locator('.auto-purchase-choice[data-purchase-origin="Грузия"]').waitFor();await visibleImages('home');});
+  await scene('home',async()=>{await removeBrand();await scrollDoc(0);await visibleImages('home-hero');await sleep(mode==='record'?1700:100);await scrollTo('.auto-purchase-ways');},async()=>{await page.locator('.auto-purchase-choice[data-purchase-origin="США"]').waitFor();await page.locator('.auto-purchase-choice[data-purchase-origin="Грузия"]').waitFor();await visibleImages('home');});
   await scene('catalog',async()=>{await page.locator('.auto-bottom [data-go="catalog"]').click();await loadedCatalog();await scrollTo(selector+' .auto-car-media');},async()=>{await assertRows('catalog',plan.id);await visibleImages('catalog',selector,1);});
   // Scroll to another real card before returning to the filters.
   const count=await page.locator(selector).count();
@@ -254,21 +255,14 @@ async function runJourney(){
 }
 try{
   if(mode==='record'){
-    // Repeat the complete dry-run in the same browser process to warm actual
-    // image bytes and prove the candidate still exists before recordVideo.
-    const fixed=JSON.parse(await fs.readFile(path.join(dir,'plan.json'),'utf8'));
+    const previous=JSON.parse(await fs.readFile(path.join(dir,'preflight-report.json'),'utf8'));
+    assert(previous.passed===true,'Preflight did not pass');
+    mode='warmup';
     await contextSetup(false);
-    await page.goto(BASE,{waitUntil:'domcontentloaded',timeout:60000});
-    await page.locator('.auto-hero').waitFor();
-    await page.waitForFunction(()=>window.__AUTO_SALE_SERVER__?.online===true&&window.__AUTO_SALE_SERVER__?.initialized===true,{},{timeout:65000});
-    await openCatalog();await assertRows('warmup',fixed.id);
-    await filter('#originFilter',fixed.origin);await assertRows('warmup-origin',fixed.id);
-    await filter('#brandFilter',fixed.brand);await assertRows('warmup-brand',fixed.id);
-    await filter('#budgetFilter',fixed.budget);await assertRows('warmup-budget',fixed.id);
-    await scrollTo(cardSelector(fixed.id));await visibleImages('warmup-selected',selector,1);
-    await page.locator(cardSelector(fixed.id)).click();await page.locator('[data-car-detail-bg]').waitFor();await preloadGallery();
+    await runJourney();
     await context.close();context=null;
-    check('recording authorized by passed preflight and warmed images',{cached:imgCache.size});
+    mode='record';
+    check('recording authorized by complete dry-run and warmed images',{cached:imgCache.size});
   }
   await contextSetup(mode==='record');
   await runJourney();
@@ -285,7 +279,7 @@ try{
   report.passed=false;process.exitCode=1;
 }finally{
   report.finishedAt=new Date().toISOString();
-  await fs.writeFile(path.join(dir,mode+'-report.json'),JSON.stringify(report,null,2));
+  await fs.writeFile(path.join(dir,report.mode+'-report.json'),JSON.stringify(report,null,2));
   if(context)await context.close().catch(()=>{});
   await browser.close();
 }
