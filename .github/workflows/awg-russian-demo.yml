@@ -1,0 +1,121 @@
+name: AWG Russian premium customer journey
+on:
+  push:
+    branches: ['demo/awg-ru-20261127']
+    paths: ['.github/workflows/awg-russian-demo.yml','examples/autoworld-georgia-russian-demo.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: awg-russian-demo-20261127
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install browser and media tools
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+      - name: Install safe read-only capture overlay
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("src/runner.ts")
+          s=p.read_text()
+          marker="  const page = await context.newPage();"
+          assert s.count(marker)==1
+          p.write_text(s.replace(marker,"  if (scenario.name.startsWith(\"AutoWorld Georgia\")) {\n    await context.route(\"https://awgcars.ru/**\", async route => {\n      if (![\"GET\",\"HEAD\",\"OPTIONS\"].includes(route.request().method())) return route.abort();\n      return route.fallback();\n    });\n    await context.addInitScript(() => {\n      document.addEventListener(\"click\", event => {\n        const button = (event.target as Element | null)?.closest?.(\"#requestForm button[type='submit']\");\n        if (!button) return;\n        event.preventDefault(); event.stopImmediatePropagation();\n        const form = button.closest(\"form\") as HTMLFormElement;\n        const data = new FormData(form);\n        const screen = document.createElement(\"section\");\n        screen.id = \"awg-demo-telegram\";\n        screen.style.cssText = \"position:fixed;inset:0;z-index:2147483000;background:#e4ebf1;color:#172432;font:16px/1.5 system-ui;display:flex;flex-direction:column;\";\n        const header=document.createElement(\"div\");\n        header.style.cssText=\"background:#fff;padding:18px 20px;box-shadow:0 1px 8px #1a324b22;font-size:19px;font-weight:700;\";\n        header.textContent=\"‹   Автомир Грузия\";\n        const demo=document.createElement(\"div\");\n        demo.style.cssText=\"background:#edf3f9;color:#36516a;padding:10px 16px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.05em;\";\n        demo.textContent=\"ДЕМО • УВЕДОМЛЕНИЕ TELEGRAM • БЕЗ ОТПРАВКИ\";\n        const bubble=document.createElement(\"div\");\n        bubble.style.cssText=\"background:#fff;border-radius:15px 15px 15px 4px;margin:68px 16px 12px;padding:19px 17px;white-space:pre-wrap;box-shadow:0 2px 10px #1a324b16;max-width:88%;font-size:17px;\";\n        const model=String(data.get(\"model\")||\"Выбранный автомобиль\");\n        bubble.textContent=\"🚗 AUTO МИР · заявка принята\\n\\n\"+model+\"\\nСтатус: Новый\\n\\nЗаявка передана менеджеру. Мы сообщим здесь, когда будет готов расчёт, а после оформления заказа — об оплатах и этапах доставки.\";\n        screen.append(header,demo,bubble);\n        document.body.append(screen);\n      },true);\n      document.addEventListener(\"submit\",event=>{if((event.target as Element)?.matches(\"#requestForm\")){event.preventDefault();event.stopImmediatePropagation();}},true);\n    });\n  }\n"+"\n"+marker))
+          PY
+      - name: Capture real AWG customer journey with simulated notification
+        env:
+          DEMO_STUDIO_ALLOWED_HOSTS: awgcars.ru
+          ALLOW_PRIVATE_TARGETS: "false"
+        run: npm run capture -- --scenario examples/autoworld-georgia-russian-demo.json
+      - name: Resolve capture directory
+        id: run
+        run: |
+          set -euo pipefail
+          d=$(find artifacts -mindepth 2 -maxdepth 2 -name run.json -printf '%h\n' | head -n 1)
+          test -s "$d/capture.webm"
+          echo "dir=$d" >> "$GITHUB_OUTPUT"
+      - name: Retrieve approved MAX TOUR Russian voice reference
+        uses: actions/download-artifact@v4
+        with:
+          name: max-tour-premium-russian-v9-final
+          path: artifacts/max-tour-reference
+          github-token: ${{ github.token }}
+          run-id: 37353860935
+      - name: Prepare premium voice engine
+        run: |
+          rm -rf ~/.cache/ms-playwright ~/.npm/_cacache
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet "git+https://github.com/resemble-ai/chatterbox.git@master" ruaccent
+          ref=$(find artifacts/max-tour-reference -name voiceover_ru.wav -print -quit)
+          test -s "$ref"
+          ffmpeg -y -i "$ref" -t 8.8 -af "highpass=f=70,lowpass=f=11500,loudnorm=I=-17:TP=-2:LRA=8" -ar 24000 -ac 1 artifacts/niki-reference.wav
+      - name: Prepare narration
+        env:
+          RUN_DIR: ${{ steps.run.outputs.dir }}
+        run: |
+          mkdir -p "$RUN_DIR/voices"
+          node --import tsx --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {applyPronunciation} from './src/voice-director.ts';
+          const s=JSON.parse(fs.readFileSync('examples/autoworld-georgia-russian-demo.json','utf8'));
+          for(const [i,step] of s.steps.entries()){
+            if(step.narration)fs.writeFileSync(path.join(process.env.RUN_DIR,'voices',`text-${i}.txt`),applyPronunciation(step.voiceText||step.narration,s.voice.pronunciation)+'\n');
+          }
+          NODE
+      - name: Synthesize Niki Russian voice
+        env:
+          RUN_DIR: ${{ steps.run.outputs.dir }}
+        run: |
+          set -euo pipefail
+          python scripts/hf_tts_batch.py --voices-dir "$RUN_DIR/voices" --reference-audio artifacts/niki-reference.wav --base-language ru
+          for raw in "$RUN_DIR"/voices/raw-*.wav; do
+            idx=$(basename "$raw" .wav); idx=${idx#raw-}
+            ffmpeg -y -i "$raw" -af "highpass=f=70,lowpass=f=11500,acompressor=threshold=-18dB:ratio=1.55:attack=18:release=220,loudnorm=I=-16:TP=-1.5:LRA=8" -c:a libmp3lame -b:a 224k "$RUN_DIR/voices/step-$idx.mp3"
+          done
+      - name: Synchronize and render
+        env:
+          RUN_DIR: ${{ steps.run.outputs.dir }}
+        run: |
+          set -euo pipefail
+          npx tsx src/narration-sync-cli.ts --run "$RUN_DIR" --bpm 96
+          npm run render -- --run "$RUN_DIR" --preset 9:16 --voiceover "$RUN_DIR/voiceover.mp3" --captions-file "$RUN_DIR/synced-captions.ass" --brand "VIIVERSION" --title "Автомир Грузия · от выбора до заявки" --intro-seconds 3.4 --outro-seconds 6.5 --cta "Свяжитесь с VIIVERSION" --cta-secondary "Цифровые продукты для автомобильного бизнеса"
+          test -s "$RUN_DIR/final-9x16.mp4"
+          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json "$RUN_DIR/final-9x16.mp4"
+          ffmpeg -y -ss 3 -i "$RUN_DIR/final-9x16.mp4" -frames:v 1 "$RUN_DIR/qa-intro.png"
+          ffmpeg -y -sseof -18 -i "$RUN_DIR/final-9x16.mp4" -frames:v 1 "$RUN_DIR/qa-notification.png"
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: awg-russian-premium-final
+          path: |
+            artifacts/*/final-9x16.mp4
+            artifacts/*/qa-*.png
+            artifacts/*/synced-captions.ass
+          if-no-files-found: error
+      - name: Upload diagnostic evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awg-capture-diagnostics
+          path: |
+            artifacts/*/run.json
+            artifacts/*/capture.webm
+          if-no-files-found: ignore
