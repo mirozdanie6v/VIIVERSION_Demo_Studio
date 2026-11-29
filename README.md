@@ -8,16 +8,9 @@
 
 ## System overview
 
-```mermaid
-flowchart TD
-  A[URL + goal] --> B[AI Director]
-  B --> C[Validated scenario]
-  C --> D[Playwright capture]
-  D --> E[Semantic timeline]
-  E --> F[Editor and critic]
-  F --> G[FFmpeg rendering]
-  G --> H[MP4 + metadata]
-```
+![VIIVERSION_Demo_Studio system overview](https://raw.githubusercontent.com/mirozdanie6v/viiversion/main/docs/assets/architecture/VIIVERSION_Demo_Studio.svg)
+
+[Editable Mermaid source](https://github.com/mirozdanie6v/viiversion/blob/main/docs/assets/architecture/VIIVERSION_Demo_Studio.mmd)
 
 **Local verification:** `npm ci` · `npm run typecheck` · `npm test`
 
