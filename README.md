@@ -1,4 +1,29 @@
+![VIIVERSION_Demo_Studio — VIIVERSION engineering portfolio](https://raw.githubusercontent.com/mirozdanie6v/viiversion/refs/heads/main/docs/assets/demo-studio-cover.svg)
+
 # VIIVERSION Demo Studio
+
+**Engineering toolkit** — Turn a web application and a walkthrough goal into a recorded, edited product demonstration using AI-assisted planning, browser automation and video rendering.
+
+[![GitHub Actions CI](https://github.com/mirozdanie6v/VIIVERSION_Demo_Studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mirozdanie6v/VIIVERSION_Demo_Studio/actions/workflows/ci.yml) · [Engineering portfolio](https://github.com/mirozdanie6v/viiversion) · [Engineering standards](https://github.com/mirozdanie6v/viiversion/blob/main/docs/engineering-handbook.md)
+
+## System overview
+
+```mermaid
+flowchart TD
+  A[URL + goal] --> B[AI Director]
+  B --> C[Validated scenario]
+  C --> D[Playwright capture]
+  D --> E[Semantic timeline]
+  E --> F[Editor and critic]
+  F --> G[FFmpeg rendering]
+  G --> H[MP4 + metadata]
+```
+
+**Local verification:** `npm ci` · `npm run typecheck` · `npm test`
+
+[Workflow history](https://github.com/mirozdanie6v/VIIVERSION_Demo_Studio/actions) · [Security contact](https://github.com/mirozdanie6v/viiversion/blob/main/SECURITY.md)
+
+---
 
 Automatic presentation-video generation for web applications.
 
