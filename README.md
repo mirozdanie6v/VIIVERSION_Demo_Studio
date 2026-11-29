@@ -8,7 +8,7 @@
 
 ## System overview
 
-<img src="https://raw.githubusercontent.com/mirozdanie6v/viiversion/main/docs/assets/architecture/VIIVERSION_Demo_Studio.png" width="168" alt="VIIVERSION_Demo_Studio system overview">
+<img src="https://raw.githubusercontent.com/mirozdanie6v/viiversion/main/docs/assets/architecture/VIIVERSION_Demo_Studio.png?v=20261130.2" width="168" alt="VIIVERSION_Demo_Studio system overview">
 
 [Editable Mermaid source](https://github.com/mirozdanie6v/viiversion/blob/main/docs/assets/architecture/VIIVERSION_Demo_Studio.mmd)
 
