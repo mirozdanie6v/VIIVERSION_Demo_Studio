@@ -8,7 +8,7 @@
 
 ## System overview
 
-![VIIVERSION_Demo_Studio system overview](https://raw.githubusercontent.com/mirozdanie6v/viiversion/main/docs/assets/architecture/VIIVERSION_Demo_Studio.svg)
+![VIIVERSION_Demo_Studio system overview](https://raw.githubusercontent.com/mirozdanie6v/viiversion/main/docs/assets/architecture/VIIVERSION_Demo_Studio.svg?v=20261130.1)
 
 [Editable Mermaid source](https://github.com/mirozdanie6v/viiversion/blob/main/docs/assets/architecture/VIIVERSION_Demo_Studio.mmd)
 
