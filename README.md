@@ -36,9 +36,9 @@ The runner can navigate the product, find UI by semantic selectors, fill forms, 
 ## Quick start
 
 ```bash
-npm install
+npm ci
 npx playwright install chromium
-npm run capture -- --scenario examples/viiversion-v1.json
+npm run capture -- --scenario examples/basic.json
 ```
 
 Output:
@@ -49,12 +49,16 @@ artifacts/<run-id>/
 └── run.json
 ```
 
+The quick-start scenario is a public example. For your own application, copy an example, set its `baseUrl` and use selectors that match the real interface. The `viiversion-v1.json` file is a template targeting example.com, not a recording of the VIIVERSION website. Capture with an existing scenario does not require an AI API key; AI Director and optional paid voice providers do.
+
+[Real portfolio recordings and scenario sources](https://github.com/mirozdanie6v/viiversion/tree/main/docs/assets/demos)
+
 ## Scenario Engine v1
 
 ```json
 {
   "name": "Product demo",
-  "baseUrl": "https://demo.viiversion.com",
+  "baseUrl": "https://app.example.com",
   "variables": {
     "product": "Premium Tour"
   },
