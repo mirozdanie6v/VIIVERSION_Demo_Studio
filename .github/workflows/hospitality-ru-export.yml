@@ -1,0 +1,46 @@
+name: Hospitality Russian demo export
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - demo/hospitality-ru-20261130
+    paths:
+      - scripts/render_hospitality_ru.py
+      - .github/workflows/hospitality-ru-export.yml
+permissions:
+  contents: read
+concurrency:
+  group: hospitality-ru-20261130
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install recorder and media tools
+        run: |
+          python -m pip install playwright edge-tts
+          python -m playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Record, narrate and verify both demos
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          ELEVENLABS_VOICE_ID_RU: ${{ secrets.ELEVENLABS_VOICE_ID_RU }}
+          ELEVENLABS_VOICE_ID_RU_RU: ${{ secrets.ELEVENLABS_VOICE_ID_RU_RU }}
+        run: python scripts/render_hospitality_ru.py
+      - name: Upload verified MP4 exports and QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: hospitality-ru-mp4
+          path: |
+            hospitality-output/*.mp4
+            hospitality-output/*/qa.json
+            hospitality-output/*/qa-*.png
+          if-no-files-found: error
+          retention-days: 30
