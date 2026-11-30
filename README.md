@@ -369,3 +369,9 @@ The progress view shows the current stage, percentage, attempt count, heartbeat,
 Transient errors retry automatically. A Cloudflare Durable Object watchdog monitors stage timeouts; if a generation stops progressing it destroys the stalled container, starts a clean container and resumes the same job ID from a private recovery record. Recovery is bounded to prevent infinite restart loops.
 
 See `docs/JOB_RELIABILITY.md` for the recovery model and stage timeouts.
+
+
+<!-- viiversion-case-library -->
+## Portfolio case
+
+[Product purpose, user journey and engineering evidence](https://github.com/mirozdanie6v/viiversion/blob/main/docs/cases/demo-studio.md) · [All VIIVERSION cases](https://github.com/mirozdanie6v/viiversion/blob/main/docs/cases/README.md)
